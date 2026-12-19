@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/ic_yokai_emblem"
+        android:drawable="@drawable/yokai_tv_icon_1797645056850"
         android:gravity="center" />
 </layer-list>

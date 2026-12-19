@@ -1,0 +1,84 @@
+name: Build Yokai Phone & TV APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Bundle saimon-9898/crepo metadata (if accessible)
+        env:
+          CREPO_TOKEN: ${{ secrets.CREPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/assets/crepo
+          REPO_URL="https://github.com/saimon-9898/crepo.git"
+          if [ -n "${CREPO_TOKEN:-}" ]; then
+            REPO_URL="https://x-access-token:${CREPO_TOKEN}@github.com/saimon-9898/crepo.git"
+          fi
+          if git clone --depth 1 "$REPO_URL" /tmp/crepo_src 2>/dev/null || \
+             git clone --depth 1 --branch builds "$REPO_URL" /tmp/crepo_src 2>/dev/null; then
+            find /tmp/crepo_src -maxdepth 4 \( -name "repo.json" -o -name "plugins.json" -o -name "*.cs3" \) \
+              -exec cp -f {} app/src/main/assets/crepo/ \;
+            echo "Bundled crepo files:"
+            ls -la app/src/main/assets/crepo/
+          else
+            echo "::warning::Could not clone saimon-9898/crepo (private repo, missing, or no CREPO_TOKEN secret). Continuing without bundled crepo files."
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Install stable debug signing key (optional)
+        env:
+          YOKAI_DEBUG_KEYSTORE_B64: ${{ secrets.YOKAI_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "${YOKAI_DEBUG_KEYSTORE_B64:-}" ]; then
+            mkdir -p "$HOME/.android"
+            printf '%s' "$YOKAI_DEBUG_KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+            echo "Installed YOKAI_DEBUG_KEYSTORE_B64"
+          fi
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build universal Phone & TV Debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: List generated APKs
+        run: find app/build/outputs/apk/debug -name "*.apk" -type f -exec ls -lh {} \;
+
+      - name: Upload APK artifact
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: Yokai-Phone-and-TV-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Publish APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK_FILE=$(find app/build/outputs/apk/debug -name "*.apk" -type f | head -n 1)
+          TAG="yokai-universal-$(date -u +%Y%m%d-%H%M%S)"
+          gh release create "$TAG" "$APK_FILE" \
+            --title "Yokai Phone & TV APK ($TAG)" \
+            --notes "Universal Android APK (minSdk 21, arm64-v8a + armeabi-v7a) with Phone & low-RAM TV modes, QR/6-digit Wi-Fi link, UPnP/DLNA streaming, 10s/15s/30s remote video player, and crepo support. Commit: ${{ github.sha }}" \
+            --prerelease

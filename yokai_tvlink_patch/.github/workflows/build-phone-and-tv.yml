@@ -1,0 +1,99 @@
+name: Build Phone & TV APKs
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: phone-arm64-v8a
+            abi: arm64-v8a
+            bundle_crepo: false
+          - label: tv-armeabi-v7a
+            abi: armeabi-v7a
+            bundle_crepo: true
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v5
+      with:
+        submodules: recursive
+
+    - name: Bundle saimon-9898/crepo extensions into TV APK
+      if: matrix.bundle_crepo == true
+      env:
+        CREPO_TOKEN: ${{ secrets.CREPO_TOKEN }}
+      run: |
+        set -euo pipefail
+        mkdir -p app/src/main/assets/crepo
+        REPO_URL="https://github.com/saimon-9898/crepo.git"
+        if [ -n "${CREPO_TOKEN:-}" ]; then
+          REPO_URL="https://x-access-token:${CREPO_TOKEN}@github.com/saimon-9898/crepo.git"
+        fi
+        if git clone --depth 1 "$REPO_URL" /tmp/crepo_src 2>/dev/null; then
+          find /tmp/crepo_src -maxdepth 4 \( -name "*.cs3" -o -name "repo.json" -o -name "plugins.json" \) -exec cp -f {} app/src/main/assets/crepo/ \;
+          echo "Bundled crepo files:"
+          ls -la app/src/main/assets/crepo/
+        else
+          # Try common CloudStream builds branch if default branch has no plugins.
+          if git clone --depth 1 --branch builds "$REPO_URL" /tmp/crepo_builds 2>/dev/null; then
+            find /tmp/crepo_builds -maxdepth 4 \( -name "*.cs3" -o -name "repo.json" -o -name "plugins.json" \) -exec cp -f {} app/src/main/assets/crepo/ \;
+            echo "Bundled crepo files from builds branch:"
+            ls -la app/src/main/assets/crepo/
+          else
+            echo "::warning::Could not clone saimon-9898/crepo (private repo, missing, or no CREPO_TOKEN secret). TV APK will auto-register the repo URL at runtime."
+          fi
+        fi
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v5
+      with:
+        distribution: 'temurin'
+        java-version: '17'
+        cache: 'gradle'
+
+    - name: Install stable debug signing key
+      env:
+        YOKAI_DEBUG_KEYSTORE_B64: ${{ secrets.YOKAI_DEBUG_KEYSTORE_B64 }}
+      run: |
+        if [ -n "$YOKAI_DEBUG_KEYSTORE_B64" ]; then
+          mkdir -p "$HOME/.android"
+          printf '%s' "$YOKAI_DEBUG_KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+        fi
+
+    - name: Free disk space
+      run: |
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android/m2repository /opt/ghc /usr/local/share/powershell || true
+        df -h
+
+    - name: Grant execute permission for gradlew
+      run: chmod +x gradlew
+
+    - name: Build ${{ matrix.label }} Debug APK
+      run: ./gradlew assembleDebug -PkototoroAbi=${{ matrix.abi }} --no-daemon --stacktrace --no-parallel --max-workers=1 -Dorg.gradle.jvmargs=-Xmx3g -Dkotlin.daemon.jvmargs=-Xmx3g
+
+    - name: Upload APK artifact
+      continue-on-error: true
+      uses: actions/upload-artifact@v6
+      with:
+        name: Yokai-${{ matrix.label }}
+        path: app/build/outputs/apk/debug/*${{ matrix.abi }}*.apk
+        if-no-files-found: error
+
+    - name: Publish APK as release asset
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        TAG="${{ matrix.label }}-$(date -u +%Y%m%d-%H%M%S)"
+        gh release create "$TAG" app/build/outputs/apk/debug/*${{ matrix.abi }}*.apk \
+          --title "Yokai ${{ matrix.label }} ($TAG)" \
+          --notes "Debug ${{ matrix.abi }} build with Account Login, QR/Code TV Link, low-RAM TV Home, 10/15/30s remote video player, and built-in saimon-9898/crepo support." \
+          --prerelease

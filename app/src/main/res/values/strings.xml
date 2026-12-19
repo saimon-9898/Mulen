@@ -59,4 +59,12 @@
     <string name="close">Close</string>
     <string name="back">Back</string>
     <string name="import_media">Import Local File</string>
+
+    <!-- CRepo Extensions -->
+    <string name="nav_extensions">CRepo</string>
+    <string name="crepo_title">CRepo Extensions</string>
+    <string name="crepo_subtitle">Built-in repository catalog browser for mulenTV. Parses repo.json and plugins.json manifests safely without executing external bytecode.</string>
+    <string name="crepo_builtin_badge">Built-in</string>
+    <string name="crepo_refresh_all">Refresh All</string>
+    <string name="crepo_add_repo">Add Repo</string>
 </resources>
