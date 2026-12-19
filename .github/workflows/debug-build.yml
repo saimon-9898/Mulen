@@ -1,0 +1,70 @@
+name: Build Yokai Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Ensure debug keystore exists
+        env:
+          YOKAI_DEBUG_KEYSTORE_B64: ${{ secrets.YOKAI_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$YOKAI_DEBUG_KEYSTORE_B64" ]; then
+            printf '%s' "$YOKAI_DEBUG_KEYSTORE_B64" | base64 -d > debug.keystore
+          elif [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build Debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Locate built APK
+        run: ls -lh app/build/outputs/apk/debug/
+
+      - name: Upload Yokai APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Yokai-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Publish APK as GitHub pre-release
+        if: github.event_name == 'workflow_dispatch' || github.ref_name == 'main' || github.ref_name == 'master'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="yokai-$(date -u +%Y%m%d-%H%M%S)"
+          gh release create "$TAG" app/build/outputs/apk/debug/app-debug.apk \
+            --title "Yokai $TAG" \
+            --notes "Debug APK build of Yokai (commit ${{ github.sha }}) with login, TV Link (QR & code), sync, and UPnP/DLNA local streaming." \
+            --prerelease

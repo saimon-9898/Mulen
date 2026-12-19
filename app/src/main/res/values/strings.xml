@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Yokai</string>
+    <string name="app_tagline">Manga, Light Novels, Anime &amp; TV Link</string>
+
+    <!-- Navigation -->
+    <string name="nav_library">Library</string>
+    <string name="nav_updates">Updates</string>
+    <string name="nav_local">Local</string>
+    <string name="nav_link_tv">TV Link</string>
+    <string name="nav_account">Account</string>
+
+    <!-- Auth & Account -->
+    <string name="auth_title">Sign in to Yokai</string>
+    <string name="auth_subtitle">Sync your reading history, favorites, bookmarks, and local downloads across phone and TV.</string>
+    <string name="auth_sign_in">Sign In</string>
+    <string name="auth_create_account">Create Account</string>
+    <string name="auth_sign_out">Sign Out</string>
+    <string name="auth_email_hint">Email address</string>
+    <string name="auth_name_hint">Display name</string>
+    <string name="auth_password_hint">Password</string>
+    <string name="auth_switch_to_register">New to Yokai? Create an account</string>
+    <string name="auth_switch_to_login">Already have an account? Sign in</string>
+    <string name="auth_local_notice">Local Wi-Fi account mode (cloud sign-in declined). Your profile and library sync directly over your Wi-Fi network when linked to TV.</string>
+    <string name="auth_quick_demo">Continue with Demo Profile</string>
+
+    <!-- TV Link -->
+    <string name="tv_link_title">Connect to TV</string>
+    <string name="tv_link_subtitle">Pair your phone and TV on the same Wi-Fi to mirror your account and stream local downloads via UPnP/DLNA.</string>
+    <string name="mode_phone">Phone Mode</string>
+    <string name="mode_tv">TV Mode</string>
+    <string name="scan_qr">Scan TV QR Code</string>
+    <string name="enter_code_label">Enter 6-digit TV code</string>
+    <string name="pair_button">Link Device</string>
+    <string name="sync_now">Sync Account &amp; Library</string>
+    <string name="unlink_device">Unlink</string>
+    <string name="upnp_server_title">UPnP / DLNA Media Server</string>
+    <string name="start_server">Start Server</string>
+    <string name="stop_server">Stop Server</string>
+    <string name="camera_permission_needed">Camera permission is needed to scan your TV QR code.</string>
+    <string name="grant_camera">Grant Camera</string>
+    <string name="discover_tvs">Scan Wi-Fi for TVs</string>
+
+    <!-- Content -->
+    <string name="section_favorites">Favorites</string>
+    <string name="section_history">History</string>
+    <string name="section_bookmarks">Bookmarks</string>
+    <string name="section_local_storage">Local Storage</string>
+    <string name="stream_from_phone">Streaming from Phone via Wi-Fi</string>
+    <string name="download_offline">Download</string>
+    <string name="downloaded_badge">Downloaded</string>
+    <string name="remote_badge">From Phone</string>
+    <string name="empty_bookmarks">No bookmarks yet. Open any chapter to save your spot.</string>
+    <string name="empty_history">No reading history yet.</string>
+    <string name="empty_local">No downloaded items yet. Download titles on your phone to stream them to your TV.</string>
+    <string name="play_on_tv">Stream on TV</string>
+    <string name="read_now">Read</string>
+    <string name="watch_now">Watch</string>
+    <string name="close">Close</string>
+    <string name="back">Back</string>
+    <string name="import_media">Import Local File</string>
+</resources>

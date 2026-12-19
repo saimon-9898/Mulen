@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Yokai" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#121116</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.Yokai.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#121116</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_round</item>
+        <item name="postSplashScreenTheme">@style/Theme.Yokai</item>
+    </style>
+</resources>

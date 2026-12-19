@@ -1,0 +1,6 @@
+{
+  "name": "Yokai",
+  "description": "Multi-format manga, light novel, and anime reader with library spaces, updates feed, bookmarks, custom sources, and local backup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
